@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "subjects" ADD COLUMN     "schoolYear" TEXT NOT NULL DEFAULT '2023-2024',
+ADD COLUMN     "semester" TEXT NOT NULL DEFAULT '2024-1';

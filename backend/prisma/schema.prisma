@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SchoolYear {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(20) // e.g., "2025-2026"
+  startDate DateTime? @db.Date
+  endDate   DateTime? @db.Date
+
+  semesters Semester[]
+
+  @@map("school_years")
+}
+
+model Semester {
+  id          Int       @id @default(autoincrement())
+  schoolYearId Int
+  name        String    @db.VarChar(50) // e.g., "1st Semester", "2nd Semester"
+  startDate   DateTime? @db.Date
+  endDate     DateTime? @db.Date
+
+  schoolYear SchoolYear @relation(fields: [schoolYearId], references: [id], onDelete: Cascade)
+  classes    Class[]
+
+  @@map("semesters")
+}
+
+model Instructor {
+  id            Int     @id @default(autoincrement())
+  firstName     String  @db.VarChar(100)
+  lastName      String  @db.VarChar(100)
+  email         String  @unique @db.VarChar(150)
+  contactNumber String? @db.VarChar(20)
+  department    String? @db.VarChar(100)
+
+  classes Class[]
+
+  @@map("instructors")
+}
+
+model Subject {
+  id          Int     @id @default(autoincrement())
+  code        String  @unique @db.VarChar(20) // e.g., "MATH101"
+  name        String  @db.VarChar(100) // e.g., "Calculus 1"
+  description String? @db.Text
+  units       Int     @default(3)
+
+  classes Class[]
+
+  @@map("subjects")
+}
+
+model Student {
+  id        Int     @id @default(autoincrement())
+  studentId String  @unique @db.VarChar(20) // e.g., "2025-0001"
+  firstName String  @db.VarChar(100)
+  lastName  String  @db.VarChar(100)
+  email     String? @unique @db.VarChar(150)
+  birthdate DateTime? @db.Date
+  gender    String? @db.VarChar(10)
+  yearLevel Int?
+  section   String? @db.VarChar(20)
+
+  enrollments Enrollment[]
+
+  @@map("students")
+}
+
+model Class {
+  id           Int        @id @default(autoincrement())
+  subjectId    Int
+  semesterId   Int
+  instructorId Int?
+  schedule     String?    @db.VarChar(100) // optional (e.g., "MWF 8:00-9:00 AM")
+  room         String?    @db.VarChar(50)
+
+  subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  semester   Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  instructor Instructor? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  enrollments Enrollment[]
+
+  @@map("classes")
+}
+
+model Enrollment {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  classId   Int
+  enrolledAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  grades  Grade[]
+
+  @@map("enrollments")
+}
+
+model Grade {
+  id           Int     @id @default(autoincrement())
+  enrollmentId Int
+  grade        Decimal? @db.Decimal(5,2)
+  remarks      String? @db.VarChar(50) // e.g., "Passed", "Failed", "Incomplete"
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@map("grades")
+} 
